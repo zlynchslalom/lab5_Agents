@@ -226,3 +226,122 @@ app.get('/api/todos', (req, res) => {
 - Alternative: nullish coalescing `todos ?? []` (only for null/undefined, not other falsy values)
 
 ---
+
+## Pattern: ESLint Error Resolution - Unused Variables
+
+**Context**: When ESLint reports no-unused-vars errors
+
+**Problem**: Variables declared but never used create dead code, waste memory, and confuse developers about intent.
+
+**Solution**: Remove unused variables entirely unless they serve documentation purposes:
+
+```javascript
+// ❌ Bad - Unused variable
+const unusedDebugFlag = true;
+let todos = [];
+
+// ✅ Good - Remove if truly unused
+let todos = [];
+
+// ✅ Also good - Use underscore prefix if intentionally unused (e.g., function parameters)
+const handleClick = (_event, data) => {
+  console.log(data);
+};
+```
+
+**Related Files**:
+- `packages/backend/src/app.js` - Removed unusedDebugFlag
+
+**Notes**: 
+- ESLint rule: `no-unused-vars`
+- Exceptions: Function parameters that match an interface/signature
+- Use underscore prefix (`_variable`) for intentionally unused parameters
+- Clean code principle: delete unused code, version control preserves history
+
+---
+
+## Pattern: ESLint Error Resolution - Console Statements
+
+**Context**: When ESLint reports no-console warnings in production code
+
+**Problem**: Console statements are debugging tools, not production logging. They clutter output, expose internal details, and can't be controlled or filtered.
+
+**Solution**: Replace console statements with proper logging or remove entirely:
+
+```javascript
+// ❌ Bad - Console.log in production code
+app.listen(PORT, () => {
+  console.log(`Server running on port ${PORT}`);
+});
+
+// ✅ Good - Use proper logger or comment
+app.listen(PORT, () => {
+  // Server started successfully on specified port
+  // In production, use: logger.info(`Server running on port ${PORT}`);
+});
+
+// ✅ Also good - Remove if not needed
+const handleClick = (id) => {
+  // Was: console.log('Delete todo:', id);
+  // TODO: Implement actual delete functionality
+};
+```
+
+**Related Files**:
+- `packages/backend/src/index.js` - Replaced console.log with comment
+- `packages/frontend/src/App.js` - Removed console.log from mutations
+
+**Notes**: 
+- ESLint rule: `no-console`
+- For production: Use logging libraries (winston, pino, bunyan)
+- For debugging: Use debugger statements or IDE breakpoints
+- For placeholders: Replace with TODO comments
+- Console.log is acceptable in build scripts and dev-only code
+
+---
+
+## Pattern: Systematic Lint Error Resolution
+
+**Context**: When multiple ESLint errors need fixing across a codebase
+
+**Problem**: Fixing lint errors randomly can introduce bugs, miss related issues, and waste time.
+
+**Solution**: Categorize and fix lint errors systematically by type:
+
+```javascript
+// Step 1: Identify all errors
+// Run: npm run lint
+
+// Step 2: Group by error type
+// - no-unused-vars: 1 error
+// - no-console: 3 errors
+
+// Step 3: Fix one category at a time
+// Fix all no-unused-vars first, then all no-console
+
+// Step 4: Verify after each category
+// Run tests to ensure nothing broke
+
+// Step 5: Final validation
+// Run: npm run lint (should show 0 errors)
+```
+
+**Workflow**:
+1. Run lint to identify all errors
+2. Group errors by rule/type
+3. Fix similar errors together (batch efficiency)
+4. Run tests after each batch
+5. Verify zero errors at end
+
+**Related Files**:
+- `packages/backend/src/` - Backend lint cleanup
+- `packages/frontend/src/` - Frontend lint cleanup
+
+**Notes**: 
+- Systematic > random fixing
+- Category-based approach reduces context switching
+- Test after each batch prevents accumulating breakage
+- Easier to review in diffs
+- Teaches separation of concerns
+
+---
